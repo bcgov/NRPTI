@@ -507,7 +507,10 @@ class NrisDataSource {
 
       return result;
     } catch (error) {
-      defaultLog.error(`Failed to create Inspection record: ${error.message}`);
+      const errorDetails = error instanceof Error ? error.stack || error.message : String(error);
+      defaultLog.error(
+        `Failed to create NRIS EPD Inspection record ${record._sourceRefNrisId || 'unknown'}: ${errorDetails}`
+      );
     }
   }
 

@@ -8,6 +8,7 @@ const defaultLogger = require('../../utils/logger')('nris-epd/datasource');
 const BusinessLogicManager = require('../../utils/business-logic-manager');
 const documentController = require('../../controllers/document-controller');
 const RecordController = require('../../controllers/record-controller');
+const integrationLogger = require('../../utils/logger')('nris-datasource');
 
 jest.mock('axios');
 jest.mock('fs');
@@ -452,6 +453,19 @@ describe('NrisDataSource', () => {
 
       expect(processPostRequest).toHaveBeenCalled();
       expect(result.status).toEqual('success');
+    });
+
+    it('logs the NRIS assessment ID and error when creation fails', async () => {
+      const dataSource = new NrisDataSource();
+      const error = new Error('database unavailable');
+      jest.spyOn(RecordController, 'processPostRequest').mockRejectedValue(error);
+      const errorLog = jest.spyOn(integrationLogger, 'error').mockImplementation(() => {});
+
+      await dataSource.createItem({ _sourceRefNrisId: 1234 });
+
+      expect(errorLog).toHaveBeenCalledWith(
+        expect.stringContaining(`Failed to create NRIS EPD Inspection record 1234: ${error.stack}`)
+      );
     });
   });
 
