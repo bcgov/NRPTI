@@ -3,6 +3,7 @@ const integrationUtils = require('../integration-utils');
 const moment = require('moment');
 const RecordController = require('../../controllers/record-controller');
 const defaultLogger = require('../../utils/logger')('nris-emli-datasource');
+const integrationLogger = require('../../utils/logger')('nris-datasource');
 const BusinessLogicManager = require('../../utils/business-logic-manager');
 const documentController = require('../../controllers/document-controller');
 const axios = require('axios');
@@ -136,27 +137,15 @@ describe('NrisDataSource', () => {
 
     it('should call createItem but error out on processPostRequest', async () => {
       const dataSource = new NrisDataSource();
+      const error = new Error('database unavailable');
+      jest.spyOn(RecordController, 'processPostRequest').mockRejectedValue(error);
+      const errorLog = jest.spyOn(integrationLogger, 'error').mockImplementation(() => {});
 
-      jest.spyOn(RecordController, 'processPostRequest').mockRejectedValue(() => {
-        return [
-          {
-            status: 'failure'
-          }
-        ];
-      });
+      await dataSource.createItem({ _sourceRefNrisId: 1234 });
 
-      const errorSpy = jest.spyOn(defaultLogger, 'error').mockImplementation(() => {});
-
-      const record = {
-        _id: '507f191e810c19729de860ea',
-        description: 'Test Description'
-      };
-
-      try {
-        await dataSource.createItem(record);
-      } catch (error) {
-        expect(errorSpy.error).toHaveBeenCalledWith();
-      }
+      expect(errorLog).toHaveBeenCalledWith(
+        expect.stringContaining(`Failed to create NRIS EMLI Inspection record 1234: ${error.stack}`)
+      );
     });
   });
 
